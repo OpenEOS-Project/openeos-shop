@@ -8,6 +8,7 @@ import { CheckCircle, XCircle, Loading02 } from '@untitledui/icons';
 import { shopApi } from '@/lib/api';
 import { ShopHeader } from '@/components/shop-header';
 import { ShopLegalFooter } from '@/components/shop-legal';
+import { TestModeBanner } from '@/components/test-mode';
 import { useCartStore } from '@/stores/cart-store';
 
 const cardStyle: React.CSSProperties = {
@@ -56,6 +57,7 @@ export default function CheckoutReturnPage() {
 
   const status = verifyQuery.data?.data.status;
   const orderNumber = verifyQuery.data?.data.orderNumber;
+  const isTestOrder = verifyQuery.data?.data.test === true;
 
   useEffect(() => {
     if (status === 'paid') {
@@ -75,6 +77,7 @@ export default function CheckoutReturnPage() {
   } else if (status === 'paid') {
     content = (
       <div className="shop-wrap" style={{ padding: '64px 0', maxWidth: 560 }}>
+        {isTestOrder && <TestModeBanner context="done" />}
         <div style={cardStyle}>
           <div
             aria-hidden="true"
@@ -87,7 +90,9 @@ export default function CheckoutReturnPage() {
           </div>
           <h1 style={{ fontSize: 28, fontWeight: 800, margin: 0 }}>Vielen Dank!</h1>
           <p style={{ color: 'var(--mute)', marginTop: 8 }}>
-            Deine Bestellung wurde erfolgreich aufgenommen.
+            {isTestOrder
+              ? 'Deine Testbestellung wurde aufgenommen und ist an die Küche gegangen.'
+              : 'Deine Bestellung wurde erfolgreich aufgenommen.'}
           </p>
           {orderNumber && (
             <p
@@ -106,9 +111,11 @@ export default function CheckoutReturnPage() {
               {orderNumber}
             </p>
           )}
-          <p style={{ fontSize: 13, color: 'var(--mute)', marginTop: 20 }}>
-            Eine Bestätigung wird per E-Mail verschickt.
-          </p>
+          {!isTestOrder && (
+            <p style={{ fontSize: 13, color: 'var(--mute)', marginTop: 20 }}>
+              Eine Bestätigung wird per E-Mail verschickt.
+            </p>
+          )}
           <button
             type="button"
             className="btn btn--ghost"
