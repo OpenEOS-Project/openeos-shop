@@ -11,6 +11,7 @@ import { ShopHeader } from '@/components/shop-header';
 import { shopApi, ShopApiError } from '@/lib/api';
 import { useCartStore, useCartHydration, cartTotal, lineUnitPrice, type CartItem } from '@/stores/cart-store';
 import { PaymentMethods } from '@/components/payment-methods';
+import { TestModeBanner, TestPaymentMethod } from '@/components/test-mode';
 import { formatPrice } from '@/lib/format';
 import {
   CheckoutPrivacyHint,
@@ -51,6 +52,16 @@ function mapCheckoutError(err: unknown): FriendlyError {
         return {
           title: 'Shop ist nicht erreichbar',
           detail: 'Der Veranstalter hat den Shop ausgeschaltet oder die Öffnungszeiten sind vorbei.',
+        };
+      case 'TEST_CHECKOUT_NOT_AVAILABLE':
+        return {
+          title: 'Der Testmodus ist vorbei',
+          detail: 'Die Veranstaltung ist inzwischen aktiv. Lade die Seite neu, um echt zu bestellen.',
+        };
+      case 'TEST_LIMIT_REACHED':
+        return {
+          title: 'Testbestellungen aufgebraucht',
+          detail: 'Für diese Veranstaltung sind keine weiteren Testbestellungen möglich.',
         };
       case 'INVALID_TOTAL':
         return {
@@ -128,6 +139,9 @@ export default function CheckoutPage() {
     }
   }, [shopQuery.data, eventId, router]);
 
+  /* Testmodus (auch Demo-Veranstaltungen): Testzahlung statt SumUp. Die
+     API prüft das selbst — für eine aktive Veranstaltung lehnt sie ab. */
+  const isTest = shopQuery.data?.data.shop.testMode === true;
   const currency = shopQuery.data?.data.currency || 'EUR';
   const serviceFee = shopQuery.data?.data.shop.serviceFee ?? 0;
   const itemsTotal = cartTotal(items as CartItem[]);
@@ -172,7 +186,7 @@ export default function CheckoutPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const response = await shopApi.createCheckout(eventId, {
+      const body = {
         email: email.trim(),
         customerName: { firstName: firstName.trim(), lastName: lastName.trim() },
         fulfillmentType: fulfillment,
@@ -182,7 +196,16 @@ export default function CheckoutPage() {
           quantity: i.quantity,
           options: i.options && i.options.length > 0 ? i.options : undefined,
         })),
-      });
+      };
+      if (isTest) {
+        // Testbestellung ist sofort angelegt — direkt zur Statusseite.
+        const response = await shopApi.createTestCheckout(eventId, body);
+        router.push(
+          `/${eventId}/checkout/return?checkoutId=${encodeURIComponent(response.data.checkoutId)}`,
+        );
+        return;
+      }
+      const response = await shopApi.createCheckout(eventId, body);
       const url = response.data.sumupCheckoutUrl;
       // Cart is intentionally NOT cleared here — only clear on confirmed payment.
       window.location.href = url;
@@ -198,6 +221,10 @@ export default function CheckoutPage() {
         // Die Shop-Seite soll den neuen Stand gleich zeigen.
         void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
         return;
+      }
+      if (err instanceof ShopApiError && err.code === 'TEST_CHECKOUT_NOT_AVAILABLE') {
+        // Inzwischen aktiv: Shop-Daten neu laden, damit die echte Kasse kommt.
+        void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
       }
       setError(mapCheckoutError(err));
       // Meldung vorlesen lassen und den Fokus dorthin setzen.
@@ -240,9 +267,12 @@ export default function CheckoutPage() {
       <h1 style={{ fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: 800, letterSpacing: '-0.02em', margin: '12px 0 0' }}>
         Kasse
       </h1>
+      {isTest && <TestModeBanner context="checkout" />}
       <p style={{ color: 'var(--mute)', marginTop: 8 }}>
         Pflichtfelder sind mit <span aria-hidden="true">*</span> markiert: E-Mail, Vor- und Nachname — bei „An den Tisch“ auch die
-        Tischnummer. An deine E-Mail schicken wir die Bestellbestätigung, dein Name steht für die
+        Tischnummer. {isTest
+          ? 'Im Testmodus geht keine Bestellbestätigung per E-Mail raus'
+          : 'An deine E-Mail schicken wir die Bestellbestätigung'}, dein Name steht für die
         Ausgabe auf der Bestellung.
       </p>
 
@@ -442,12 +472,13 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <PaymentMethods />
+          {isTest ? <TestPaymentMethod /> : <PaymentMethods />}
 
           <CheckoutSubmitLegalNote legal={shopQuery.data?.data.legal} eventId={eventId} />
 
           {/* § 312j Abs. 3 BGB: Der Button, mit dem die Bestellung abgeschickt
-              wird, heißt „zahlungspflichtig bestellen“ — auch während des Sendens. */}
+              wird, heißt „zahlungspflichtig bestellen“ — auch während des Sendens.
+              Eine Testbestellung kostet nichts; dort heißt er entsprechend. */}
           <button
             type="submit"
             className="btn btn--primary"
@@ -456,7 +487,13 @@ export default function CheckoutPage() {
             style={{ padding: '14px 22px', fontSize: 15 }}
             data-testid="checkout-submit"
           >
-            {submitting ? 'Zahlungspflichtig bestellen …' : 'Zahlungspflichtig bestellen'}
+            {isTest
+              ? submitting
+                ? 'Testbestellung abschicken …'
+                : 'Testbestellung abschicken'
+              : submitting
+                ? 'Zahlungspflichtig bestellen …'
+                : 'Zahlungspflichtig bestellen'}
           </button>
           {attempted && !formValid && (
             <p id="checkout-form-errors" className="field__error" style={{ justifyContent: 'center' }}>
@@ -464,7 +501,11 @@ export default function CheckoutPage() {
             </p>
           )}
           <p className="sr-only" role="status" aria-live="polite">
-            {submitting ? 'Bestellung wird übermittelt. Du wirst gleich zur Bezahlung bei SumUp weitergeleitet.' : ''}
+            {submitting
+              ? isTest
+                ? 'Testbestellung wird übermittelt.'
+                : 'Bestellung wird übermittelt. Du wirst gleich zur Bezahlung bei SumUp weitergeleitet.'
+              : ''}
           </p>
         </form>
 
@@ -548,7 +589,9 @@ export default function CheckoutPage() {
             </span>
           </div>
           <p style={{ fontSize: 12, color: 'var(--mute)', marginTop: 12 }}>
-            Bezahlung erfolgt sicher über SumUp. Erst nach erfolgreicher Zahlung wird die Bestellung erstellt.
+            {isTest
+              ? 'Testzahlung – es wird kein Geld abgebucht. Die Bestellung wird als Testbestellung angelegt.'
+              : 'Bezahlung erfolgt sicher über SumUp. Erst nach erfolgreicher Zahlung wird die Bestellung erstellt.'}
           </p>
         </aside>
       </div>
