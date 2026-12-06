@@ -9,5 +9,7 @@ export function formatPrice(amount: number, currency: CurrencyDefinition | strin
   if (typeof currency === 'string') {
     return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(amount);
   }
-  return formatMoney(amount, currency);
+  // Intl (de-DE) setzt ein NBSP vor das Symbol; formatMoney ein normales Leerzeichen.
+  // NBSP, damit Preise in schrumpfenden Flex-Items nicht umbrechen.
+  return formatMoney(amount, currency).replace(' ', '\u00a0');
 }

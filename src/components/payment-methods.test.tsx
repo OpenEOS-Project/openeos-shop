@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PaymentMethods, showTwint } from './payment-methods';
 
 afterEach(() => {
@@ -35,6 +35,14 @@ describe('PaymentMethods TWINT badge', () => {
   it('does not render the badge for non-CH with flag set', () => {
     vi.stubEnv('NEXT_PUBLIC_SHOW_TWINT_BADGE', 'true');
     render(<PaymentMethods organizationCountry="DE" />);
+    expect(screen.queryByLabelText('TWINT')).toBeNull();
+  });
+  it('renders nothing when the TWINT image fails to load', () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOW_TWINT_BADGE', 'true');
+    const { container } = render(<PaymentMethods organizationCountry="CH" />);
+    const img = container.querySelector('img[src="/payment/twint.svg"]');
+    expect(img).not.toBeNull();
+    fireEvent.error(img!);
     expect(screen.queryByLabelText('TWINT')).toBeNull();
   });
 });

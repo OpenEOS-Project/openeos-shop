@@ -10,7 +10,9 @@ export interface ShopTotals {
 
 /** Rounding step for a currency: descriptor step, or 0.01 when only a code is known. */
 export function roundingStepFor(currency: CurrencyDefinition | string): number {
-  return typeof currency === 'string' ? 0.01 : currency.roundingStep;
+  if (typeof currency === 'string') return 0.01;
+  const step = currency.roundingStep;
+  return Number.isFinite(step) && step > 0 ? step : 0.01;
 }
 
 /** Displayed total — must equal what the API charges: roundToStep(itemsTotal + serviceFee, step). */

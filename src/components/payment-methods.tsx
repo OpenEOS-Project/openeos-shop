@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { Lock01 } from '@untitledui/icons';
 
 const badgeBase: React.CSSProperties = {
@@ -117,11 +120,14 @@ function GooglePay() {
 }
 
 function Twint() {
+  // Fail-safe: fehlt das SVG (Flag an, Asset nicht ausgeliefert), kein leeres „TWINT“-Badge zeigen.
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
   return (
     <span role="img" aria-label="TWINT" style={{ ...badgeBase, background: '#fff', padding: '0 6px' }}>
       {/* Official TWINT acceptance mark is placed at public/payment/twint.svg by ops (see README). */}
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG of unknown aspect ratio; next/image optimization is not applicable */}
-      <img src="/payment/twint.svg" alt="" height={16} style={{ height: 16, width: 'auto', display: 'block' }} />
+      <img src="/payment/twint.svg" alt="" height={16} onError={() => setFailed(true)} style={{ height: 16, width: 'auto', display: 'block' }} />
     </span>
   );
 }

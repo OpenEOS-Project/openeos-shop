@@ -211,6 +211,15 @@ export default function CheckoutPage() {
     }
   };
 
+  // Preise erst zeigen, wenn die Währung des Shops bekannt ist (kein EUR-Flackern bei CHF).
+  if (shopQuery.isLoading) {
+    return (
+      <main id="main" className="empty" aria-busy="true">
+        <h1>Shop wird geladen …</h1>
+      </main>
+    );
+  }
+
   if (onSiteOnly || legalMissing) {
     const organizationName =
       shopQuery.data?.data.event.organizationName ?? shopQuery.data?.data.legal?.organizationName;

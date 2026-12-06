@@ -1,7 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { shopApi } from '@/lib/api';
+import { shopApi, type ShopInfo } from '@/lib/api';
 import type { CurrencyDefinition } from '@/lib/money/types';
+
+/** Descriptor der API, sonst Währungscode (ältere API), sonst EUR. */
+export function shopCurrencyOf(info: ShopInfo | undefined): CurrencyDefinition | string {
+  return info?.currencyDefinition ?? (info?.currency || 'EUR');
+}
 
 /**
  * Währung des Shops: Descriptor der API, sonst Währungscode (ältere API), sonst EUR.
@@ -14,5 +19,5 @@ export function useShopCurrency(eventId: string): CurrencyDefinition | string {
     enabled: !!eventId,
     retry: false,
   });
-  return data?.data.currencyDefinition ?? (data?.data.currency || 'EUR');
+  return shopCurrencyOf(data?.data);
 }
