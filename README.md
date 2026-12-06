@@ -29,6 +29,12 @@ pnpm lint
 
 Der Dev-Server läuft standardmäßig auf [http://localhost:3004](http://localhost:3004).
 
+## Konfiguration
+
+| Variable | Beschreibung |
+|---|---|
+| `NEXT_PUBLIC_SHOW_TWINT_BADGE` | Build-Variable (wird in das Client-Bundle eingebettet, im Docker-Build als `--build-arg`). Standard: aus. Auf `true` setzen, erst wenn bestätigt ist, dass SumUp Online Checkout TWINT für Schweizer Händler anbietet **und** das offizielle TWINT-Akzeptanzzeichen (aus dem SumUp-/TWINT-Onboarding; Verwendung über branding@twint.ch freigeben lassen) unter `public/payment/twint.svg` abgelegt wurde. Das Badge erscheint nur für Organisationen mit Land `CH`. |
+
 ## Docker
 
 ```bash

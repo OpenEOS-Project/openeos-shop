@@ -116,7 +116,21 @@ function GooglePay() {
   );
 }
 
-export function PaymentMethods() {
+function Twint() {
+  return (
+    <span role="img" aria-label="TWINT" style={{ ...badgeBase, background: '#fff', padding: '0 6px' }}>
+      {/* Official TWINT acceptance mark is placed at public/payment/twint.svg by ops (see README). */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG of unknown aspect ratio; next/image optimization is not applicable */}
+      <img src="/payment/twint.svg" alt="" height={16} style={{ height: 16, width: 'auto', display: 'block' }} />
+    </span>
+  );
+}
+
+export function showTwint(country: string | null | undefined, flag: string | undefined): boolean {
+  return country === 'CH' && flag === 'true';
+}
+
+export function PaymentMethods({ organizationCountry }: { organizationCountry?: string | null }) {
   return (
     <div
       style={{
@@ -140,6 +154,7 @@ export function PaymentMethods() {
         <Amex />
         <ApplePay />
         <GooglePay />
+        {showTwint(organizationCountry, process.env.NEXT_PUBLIC_SHOW_TWINT_BADGE) && <Twint />}
       </div>
     </div>
   );
