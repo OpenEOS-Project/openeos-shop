@@ -12,6 +12,7 @@ import { shopApi, ShopApiError } from '@/lib/api';
 import { useCartStore, useCartHydration, cartTotal, lineUnitPrice, type CartItem } from '@/stores/cart-store';
 import { PaymentMethods } from '@/components/payment-methods';
 import { formatPrice } from '@/lib/format';
+import { useShopCurrency } from '@/lib/use-shop-currency';
 import {
   CheckoutPrivacyHint,
   CheckoutSubmitLegalNote,
@@ -128,7 +129,7 @@ export default function CheckoutPage() {
     }
   }, [shopQuery.data, eventId, router]);
 
-  const currency = shopQuery.data?.data.currency || 'EUR';
+  const currency = useShopCurrency(eventId);
   const serviceFee = shopQuery.data?.data.shop.serviceFee ?? 0;
   const itemsTotal = cartTotal(items as CartItem[]);
   const total = itemsTotal + (items.length > 0 ? serviceFee : 0);

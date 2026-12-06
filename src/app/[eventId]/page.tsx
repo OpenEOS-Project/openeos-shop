@@ -28,6 +28,8 @@ import { ProductImage } from '@/components/product-image';
 import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
 import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
+import { useShopCurrency } from '@/lib/use-shop-currency';
+import type { CurrencyDefinition } from '@/lib/money/types';
 import { ShopHeader } from '@/components/shop-header';
 import { useDialogFocus } from '@/hooks/use-dialog-focus';
 
@@ -155,7 +157,7 @@ export default function ShopEventPage() {
 
   const products = productsQuery.data?.data ?? [];
   const categories = categoriesQuery.data?.data ?? [];
-  const currency = shopQuery.data?.data.currency || 'EUR';
+  const currency = useShopCurrency(eventId);
   const shopMeta = shopQuery.data?.data.shop;
   const isOpen = shopMeta?.isOpenNow ?? true;
   const isTest = shopMeta?.testMode ?? false;
@@ -640,14 +642,14 @@ function EventHero({ event }: { event: ShopEvent }) {
 
 interface ProductCardProps {
   product: ShopProduct;
-  currency: string;
+  currency: CurrencyDefinition | string;
   disabled: boolean;
   onAdd: () => void;
 }
 
 interface CartLineProps {
   item: CartItem;
-  currency: string;
+  currency: CurrencyDefinition | string;
   onDecrement: (signature: string) => void;
   onIncrement: (item: Omit<CartItem, 'quantity' | 'signature'>) => void;
   onRemove: (signature: string) => void;

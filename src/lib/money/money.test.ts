@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import vectors from './rounding-vectors.json';
 import { formatMoney } from './format-money';
+import { formatPrice } from '../format';
 import { roundToStep } from './rounding';
 import type { CurrencyDefinition } from './types';
 
@@ -42,5 +43,17 @@ describe('formatMoney', () => {
   });
   it('does not show negative zero', () => {
     expect(formatMoney(-0.001, EUR)).toBe('0,00 €');
+  });
+});
+
+describe('formatPrice', () => {
+  const legacy = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(12.5);
+  it('string code keeps the legacy Intl de-DE output', () => {
+    expect(formatPrice(12.5, 'EUR')).toBe(legacy);
+    expect(formatPrice(12.5)).toBe(legacy);
+  });
+  it('descriptor delegates to formatMoney', () => {
+    expect(formatPrice(12.5, CHF)).toBe('CHF 12.50');
+    expect(formatPrice(1234.5, EUR)).toBe('1.234,50 €');
   });
 });
