@@ -12,6 +12,7 @@ import { shopApi, ShopApiError } from '@/lib/api';
 import { useCartStore, useCartHydration, cartTotal, lineUnitPrice, type CartItem } from '@/stores/cart-store';
 import { PaymentMethods } from '@/components/payment-methods';
 import { formatPrice } from '@/lib/format';
+import { shopTotals, roundingStepFor } from '@/lib/totals';
 import { useShopCurrency } from '@/lib/use-shop-currency';
 import {
   CheckoutPrivacyHint,
@@ -132,7 +133,11 @@ export default function CheckoutPage() {
   const currency = useShopCurrency(eventId);
   const serviceFee = shopQuery.data?.data.shop.serviceFee ?? 0;
   const itemsTotal = cartTotal(items as CartItem[]);
-  const total = itemsTotal + (items.length > 0 ? serviceFee : 0);
+  const { total, rounding } = shopTotals(
+    itemsTotal,
+    items.length > 0 ? serviceFee : 0,
+    roundingStepFor(currency),
+  );
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const firstNameValid = firstName.trim().length >= 2;
@@ -508,7 +513,7 @@ export default function CheckoutPage() {
               </div>
             ))}
           </div>
-          {serviceFee > 0 && (
+          {(serviceFee > 0 || rounding !== 0) && (
             <div
               style={{
                 marginTop: 14,
@@ -525,10 +530,18 @@ export default function CheckoutPage() {
                 <span>Zwischensumme</span>
                 <span className="mono">{formatPrice(itemsTotal, currency)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Servicegebühr</span>
-                <span className="mono">{formatPrice(serviceFee, currency)}</span>
-              </div>
+              {serviceFee > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Servicegebühr</span>
+                  <span className="mono">{formatPrice(serviceFee, currency)}</span>
+                </div>
+              )}
+              {rounding !== 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Rundung</span>
+                  <span className="mono">{formatPrice(rounding, currency)}</span>
+                </div>
+              )}
             </div>
           )}
           <div
