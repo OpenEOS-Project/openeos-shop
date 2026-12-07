@@ -9,11 +9,12 @@ import type {
   ShopProduct,
 } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
+import type { CurrencyDefinition } from '@/lib/money/types';
 import { useDialogFocus } from '@/hooks/use-dialog-focus';
 
 interface ProductOptionsSheetProps {
   product: ShopProduct;
-  currency: string;
+  currency: CurrencyDefinition | string;
   onClose: () => void;
   onConfirm: (options: SelectedOption[]) => void;
 }

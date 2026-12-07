@@ -1,6 +1,7 @@
 /* Frueher eine Modul-Konstante aus NEXT_PUBLIC_API_URL, also beim Build
    festgeschrieben. Jetzt zur Laufzeit — siehe lib/runtime-config.ts. */
 import { getApiBase } from '@/lib/runtime-config';
+import type { CurrencyDefinition } from '@/lib/money/types';
 
 export class ShopApiError extends Error {
   status: number;
@@ -211,6 +212,8 @@ export interface ShopProduct {
 export interface ShopInfo {
   event: ShopEvent;
   currency: string;
+  /** Vollständige Währungsbeschreibung (Format, Rundung). Fehlt bei älteren APIs. */
+  currencyDefinition?: CurrencyDefinition;
   shop: ShopMeta;
   legal?: ShopLegal;
   /** Wie `shop.onlineOrderingAvailable` — falls die API es auf oberster Ebene liefert. */

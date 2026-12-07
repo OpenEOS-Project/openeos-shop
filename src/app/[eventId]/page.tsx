@@ -28,6 +28,9 @@ import { ProductImage } from '@/components/product-image';
 import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
 import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
+import { shopTotals, roundingStepFor } from '@/lib/totals';
+import { useShopCurrency } from '@/lib/use-shop-currency';
+import type { CurrencyDefinition } from '@/lib/money/types';
 import { ShopHeader } from '@/components/shop-header';
 import { TestModeBanner } from '@/components/test-mode';
 import { useDialogFocus } from '@/hooks/use-dialog-focus';
@@ -156,7 +159,7 @@ export default function ShopEventPage() {
 
   const products = productsQuery.data?.data ?? [];
   const categories = categoriesQuery.data?.data ?? [];
-  const currency = shopQuery.data?.data.currency || 'EUR';
+  const currency = useShopCurrency(eventId);
   const shopMeta = shopQuery.data?.data.shop;
   const isOpen = shopMeta?.isOpenNow ?? true;
   const isTest = shopMeta?.testMode ?? false;
@@ -238,7 +241,11 @@ export default function ShopEventPage() {
 
   const count = cartCount(items as CartItem[]);
   const itemsTotal = cartTotal(items as CartItem[]);
-  const total = itemsTotal + (items.length > 0 ? serviceFee : 0);
+  const { total, rounding } = shopTotals(
+    itemsTotal,
+    items.length > 0 ? serviceFee : 0,
+    roundingStepFor(currency),
+  );
 
   const announce = (message: string) => {
     // Gleiche Meldung zweimal hintereinander soll erneut angesagt werden.
@@ -430,7 +437,7 @@ export default function ShopEventPage() {
                       />
                     ))}
                   </div>
-                  {serviceFee > 0 && (
+                  {(serviceFee > 0 || rounding !== 0) && (
                     <div className="shop-cart__fee-row">
                       <span>Zwischensumme</span>
                       <span className="mono">{formatPrice(itemsTotal, currency)}</span>
@@ -440,6 +447,12 @@ export default function ShopEventPage() {
                     <div className="shop-cart__fee-row">
                       <span>Servicegebühr</span>
                       <span className="mono">{formatPrice(serviceFee, currency)}</span>
+                    </div>
+                  )}
+                  {rounding !== 0 && (
+                    <div className="shop-cart__fee-row">
+                      <span>Rundung</span>
+                      <span className="mono">{formatPrice(rounding, currency)}</span>
                     </div>
                   )}
                   <div className="shop-cart__total">
@@ -508,7 +521,7 @@ export default function ShopEventPage() {
               />
             ))}
           </div>
-          {serviceFee > 0 && (
+          {(serviceFee > 0 || rounding !== 0) && (
             <div className="shop-cart__fee-row">
               <span>Zwischensumme</span>
               <span className="mono">{formatPrice(itemsTotal, currency)}</span>
@@ -518,6 +531,12 @@ export default function ShopEventPage() {
             <div className="shop-cart__fee-row">
               <span>Servicegebühr</span>
               <span className="mono">{formatPrice(serviceFee, currency)}</span>
+            </div>
+          )}
+          {rounding !== 0 && (
+            <div className="shop-cart__fee-row">
+              <span>Rundung</span>
+              <span className="mono">{formatPrice(rounding, currency)}</span>
             </div>
           )}
           <div className="shop-cart__total">
@@ -634,14 +653,14 @@ function EventHero({ event }: { event: ShopEvent }) {
 
 interface ProductCardProps {
   product: ShopProduct;
-  currency: string;
+  currency: CurrencyDefinition | string;
   disabled: boolean;
   onAdd: () => void;
 }
 
 interface CartLineProps {
   item: CartItem;
-  currency: string;
+  currency: CurrencyDefinition | string;
   onDecrement: (signature: string) => void;
   onIncrement: (item: Omit<CartItem, 'quantity' | 'signature'>) => void;
   onRemove: (signature: string) => void;

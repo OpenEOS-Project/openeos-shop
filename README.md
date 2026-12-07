@@ -23,6 +23,9 @@ pnpm dev
 pnpm build
 pnpm start
 
+# Tests
+pnpm test
+
 # Linting
 pnpm lint
 ```
