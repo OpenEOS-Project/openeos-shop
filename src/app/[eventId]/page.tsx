@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
-import { ShoppingCart01, AlertTriangle, Clock, Trash01, X } from '@untitledui/icons';
+import { ShoppingCart01, Clock, Trash01, X } from '@untitledui/icons';
 
 import {
   shopApi,
@@ -32,6 +32,7 @@ import { shopTotals, roundingStepFor } from '@/lib/totals';
 import { useShopCurrency } from '@/lib/use-shop-currency';
 import type { CurrencyDefinition } from '@/lib/money/types';
 import { ShopHeader } from '@/components/shop-header';
+import { TestModeBanner } from '@/components/test-mode';
 import { useDialogFocus } from '@/hooks/use-dialog-focus';
 
 const WINDOW_DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -322,14 +323,7 @@ export default function ShopEventPage() {
           {cartAnnouncement && count > 0 ? ` Warenkorb: ${count} Artikel, ${formatPrice(total, currency)}.` : ''}
         </p>
         {/* Test mode banner */}
-        {isTest && (
-          <div className="shop-banner shop-banner--test">
-            <AlertTriangle aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }} />
-            <span>
-              <b>Test-Modus.</b> Bestellungen sind möglich, werden aber als Test-Bestellungen markiert.
-            </span>
-          </div>
-        )}
+        {isTest && <TestModeBanner />}
 
         {/* Vorverkauf: echte Bestellungen schon vor der Veranstaltung. */}
         {isPresale && shopMeta?.presale?.until && (

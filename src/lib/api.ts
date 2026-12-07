@@ -221,6 +221,20 @@ export interface ShopInfo {
   operatingMode?: OperatingMode;
 }
 
+/** Angaben zum Bestellen — gleich für SumUp und Testzahlung. */
+export interface CheckoutBody {
+  email: string;
+  /** Required — shows up on the order for pickup. */
+  customerName: { firstName: string; lastName: string };
+  fulfillmentType: 'counter_pickup' | 'table_service';
+  tableNumber?: string;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    options?: SelectedOption[];
+  }>;
+}
+
 export const shopApi = {
   getShop: (eventId: string) => get<{ data: ShopInfo }>(`/public/shop/${eventId}`),
 
@@ -230,23 +244,19 @@ export const shopApi = {
   getProducts: (eventId: string) =>
     get<{ data: ShopProduct[] }>(`/public/shop/${eventId}/products`),
 
-  createCheckout: (
-    eventId: string,
-    body: {
-      email: string;
-      /** Required — shows up on the order for pickup. */
-      customerName: { firstName: string; lastName: string };
-      fulfillmentType: 'counter_pickup' | 'table_service';
-      tableNumber?: string;
-      items: Array<{
-        productId: string;
-        quantity: number;
-        options?: SelectedOption[];
-      }>;
-    },
-  ) =>
+  createCheckout: (eventId: string, body: CheckoutBody) =>
     post<{ data: { checkoutId: string; sumupCheckoutUrl: string; returnUrl: string } }>(
       `/public/shop/${eventId}/checkout`,
+      body,
+    ),
+
+  /**
+   * Testmodus (auch Demo-Veranstaltungen): Testbestellung mit Testzahlung,
+   * ohne SumUp. Für aktive Veranstaltungen 403 TEST_CHECKOUT_NOT_AVAILABLE.
+   */
+  createTestCheckout: (eventId: string, body: CheckoutBody) =>
+    post<{ data: { checkoutId: string; orderNumber: string; returnUrl: string; test: true } }>(
+      `/public/shop/${eventId}/test-checkout`,
       body,
     ),
 
@@ -259,7 +269,14 @@ export const shopApi = {
   ) => post<{ data: WithdrawalReceipt }>(`/public/shop/${eventId}/withdrawal`, body),
 
   verifyCheckout: (checkoutId: string) =>
-    get<{ data: { status: 'pending' | 'paid' | 'failed' | 'cancelled'; orderNumber?: string } }>(
+    get<{
+      data: {
+        status: 'pending' | 'paid' | 'failed' | 'cancelled';
+        orderNumber?: string;
+        /** Mit Testzahlung abgeschlossen (Testmodus): kein Geld, keine Mail. */
+        test?: boolean;
+      };
+    }>(
       `/public/shop/checkout/${checkoutId}/verify`,
     ),
 };
