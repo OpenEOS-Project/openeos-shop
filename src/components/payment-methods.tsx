@@ -1,6 +1,3 @@
-'use client';
-
-import { useState } from 'react';
 import { Lock01 } from '@untitledui/icons';
 
 const badgeBase: React.CSSProperties = {
@@ -119,35 +116,7 @@ function GooglePay() {
   );
 }
 
-function Twint() {
-  // Fail-safe: fehlt das SVG (Flag an, Asset nicht ausgeliefert), kein leeres „TWINT“-Badge zeigen.
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-  return (
-    <span
-      role="img"
-      aria-label="TWINT"
-      style={{ ...badgeBase, padding: 0, border: 'none', background: '#000', overflow: 'hidden' }}
-    >
-      {/* Offizielles TWINT-Logo im Querformat (brand.twint.ch, Design Guidelines › Logo), viewBox auf die schwarze
-          Box zugeschnitten. Die Box muss sichtbar bleiben; abgerundete Ecken wie die übrigen Badges sind erlaubt. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG; next/image optimization is not applicable */}
-      <img
-        src="/payment/twint.svg"
-        alt=""
-        height={24}
-        onError={() => setFailed(true)}
-        style={{ height: 24, width: 'auto', display: 'block' }}
-      />
-    </span>
-  );
-}
-
-export function showTwint(country: string | null | undefined, flag: string | undefined): boolean {
-  return country === 'CH' && flag === 'true';
-}
-
-export function PaymentMethods({ organizationCountry }: { organizationCountry?: string | null }) {
+export function PaymentMethods() {
   return (
     <div
       style={{
@@ -171,7 +140,6 @@ export function PaymentMethods({ organizationCountry }: { organizationCountry?: 
         <Amex />
         <ApplePay />
         <GooglePay />
-        {showTwint(organizationCountry, process.env.NEXT_PUBLIC_SHOW_TWINT_BADGE) && <Twint />}
       </div>
     </div>
   );

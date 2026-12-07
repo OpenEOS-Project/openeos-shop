@@ -214,8 +214,6 @@ export interface ShopInfo {
   currency: string;
   /** Vollständige Währungsbeschreibung (Format, Rundung). Fehlt bei älteren APIs. */
   currencyDefinition?: CurrencyDefinition;
-  /** ISO-Ländercode der Organisation, sonst null. Fehlt bei älteren APIs. */
-  organizationCountry?: string | null;
   shop: ShopMeta;
   legal?: ShopLegal;
   /** Wie `shop.onlineOrderingAvailable` — falls die API es auf oberster Ebene liefert. */

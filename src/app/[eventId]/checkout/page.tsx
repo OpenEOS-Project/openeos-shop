@@ -457,7 +457,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <PaymentMethods organizationCountry={shopQuery.data?.data.organizationCountry} />
+          <PaymentMethods />
 
           <CheckoutSubmitLegalNote legal={shopQuery.data?.data.legal} eventId={eventId} />
 
