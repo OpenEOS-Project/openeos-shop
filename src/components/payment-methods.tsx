@@ -124,10 +124,21 @@ function Twint() {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
-    <span role="img" aria-label="TWINT" style={{ ...badgeBase, background: '#fff', padding: '0 6px' }}>
-      {/* Official TWINT acceptance mark is placed at public/payment/twint.svg by ops (see README). */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG of unknown aspect ratio; next/image optimization is not applicable */}
-      <img src="/payment/twint.svg" alt="" height={16} onError={() => setFailed(true)} style={{ height: 16, width: 'auto', display: 'block' }} />
+    <span
+      role="img"
+      aria-label="TWINT"
+      style={{ ...badgeBase, padding: 0, border: 'none', background: '#000', overflow: 'hidden' }}
+    >
+      {/* Offizielles TWINT-Logo im Querformat (brand.twint.ch, Design Guidelines › Logo), viewBox auf die schwarze
+          Box zugeschnitten. Die Box muss sichtbar bleiben; abgerundete Ecken wie die übrigen Badges sind erlaubt. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG; next/image optimization is not applicable */}
+      <img
+        src="/payment/twint.svg"
+        alt=""
+        height={24}
+        onError={() => setFailed(true)}
+        style={{ height: 24, width: 'auto', display: 'block' }}
+      />
     </span>
   );
 }
