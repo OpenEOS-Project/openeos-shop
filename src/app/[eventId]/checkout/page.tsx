@@ -22,6 +22,7 @@ import {
 } from '@/components/shop-legal';
 import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
 import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
+import { useTableLock, useTableStore } from '@/stores/table-store';
 
 interface FriendlyError {
   title: string;
@@ -41,6 +42,21 @@ function mapCheckoutError(err: unknown): FriendlyError {
         return { title: 'Ungültige E-Mail-Adresse', detail: 'Bitte prüfe deine Eingabe und versuche es erneut.' };
       case 'TABLE_NUMBER_REQUIRED':
         return { title: 'Tischnummer fehlt', detail: 'Bitte gib die Tischnummer ein, an die wir liefern sollen.' };
+      case 'TABLE_NOT_FOUND':
+        return {
+          title: 'Diesen Tisch gibt es nicht',
+          detail: 'Schau bitte auf das Schild an deinem Tisch und gib die Nummer genau so ein.',
+        };
+      case 'TABLE_CODE_INVALID':
+        return {
+          title: 'Der Tisch-QR-Code gilt nicht mehr',
+          detail: 'Scanne bitte den Code auf deinem Tisch noch einmal – oder wähle Abholung.',
+        };
+      case 'TABLE_SERVICE_DISABLED':
+        return {
+          title: 'Bestellung an den Tisch ist gerade aus',
+          detail: 'Wähle bitte Abholung – du bekommst Bescheid, wenn deine Bestellung fertig ist.',
+        };
       case 'EMPTY_CART':
         return { title: 'Dein Warenkorb ist leer', detail: 'Lege zuerst Artikel in den Warenkorb.' };
       case 'INVALID_ITEMS':
@@ -90,7 +106,7 @@ export default function CheckoutPage() {
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [fulfillment, setFulfillment] = useState<'counter_pickup' | 'table_service'>('counter_pickup');
+  const [chosenFulfillment, setFulfillment] = useState<'counter_pickup' | 'table_service'>('counter_pickup');
   const [tableNumber, setTableNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FriendlyError | null>(null);
@@ -139,6 +155,19 @@ export default function CheckoutPage() {
     }
   }, [shopQuery.data, eventId, router]);
 
+  /* „An den Tisch“: je Veranstaltung abschaltbar. Über einen Tisch-QR-Code
+     gekommen, ist der Tisch fest — die API bestimmt ihn aus dem Code. */
+  const tableServiceOn = shopQuery.data?.data.shop.tableService !== false;
+  const tableLock = useTableLock(eventId);
+  const clearTableLock = useTableStore((s) => s.clear);
+  const lockedTable = tableServiceOn ? tableLock : null;
+  const fulfillment: 'counter_pickup' | 'table_service' = lockedTable
+    ? 'table_service'
+    : tableServiceOn
+      ? chosenFulfillment
+      : 'counter_pickup';
+  const shownTableNumber = lockedTable ? lockedTable.tableNumber : tableNumber.trim();
+
   /* Testmodus (auch Demo-Veranstaltungen): Testzahlung statt SumUp. Die
      API prüft das selbst — für eine aktive Veranstaltung lehnt sie ab. */
   const isTest = shopQuery.data?.data.shop.testMode === true;
@@ -150,7 +179,7 @@ export default function CheckoutPage() {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const firstNameValid = firstName.trim().length >= 2;
   const lastNameValid = lastName.trim().length >= 2;
-  const tableValid = fulfillment !== 'table_service' || tableNumber.trim().length > 0;
+  const tableValid = fulfillment !== 'table_service' || !!lockedTable || tableNumber.trim().length > 0;
   const formValid = emailValid && firstNameValid && lastNameValid && tableValid;
 
   /* Fehler je Feld — als Text am Feld, per aria-describedby verknüpft
@@ -190,7 +219,8 @@ export default function CheckoutPage() {
         email: email.trim(),
         customerName: { firstName: firstName.trim(), lastName: lastName.trim() },
         fulfillmentType: fulfillment,
-        tableNumber: fulfillment === 'table_service' ? tableNumber.trim() : undefined,
+        tableNumber: fulfillment === 'table_service' && !lockedTable ? tableNumber.trim() : undefined,
+        tableCode: lockedTable ? lockedTable.code : undefined,
         items: items.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -221,6 +251,13 @@ export default function CheckoutPage() {
         // Die Shop-Seite soll den neuen Stand gleich zeigen.
         void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
         return;
+      }
+      if (err instanceof ShopApiError && err.code === 'TABLE_CODE_INVALID') {
+        // Code abgeschaltet oder Tisch geloescht: frei waehlen lassen.
+        clearTableLock();
+      }
+      if (err instanceof ShopApiError && err.code === 'TABLE_SERVICE_DISABLED') {
+        void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
       }
       if (err instanceof ShopApiError && err.code === 'TEST_CHECKOUT_NOT_AVAILABLE') {
         // Inzwischen aktiv: Shop-Daten neu laden, damit die echte Kasse kommt.
@@ -291,70 +328,84 @@ export default function CheckoutPage() {
               border: '1px solid color-mix(in oklab, var(--ink) 8%, transparent)',
             }}
           >
-            <fieldset className="checkout-fieldset">
-            <legend>Wie möchtest du deine Bestellung erhalten?</legend>
-            <div className="checkout-fulfillment">
-              <label className={`checkout-fulfillment__opt${fulfillment === 'counter_pickup' ? ' is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="fulfillment"
-                  value="counter_pickup"
-                  checked={fulfillment === 'counter_pickup'}
-                  onChange={() => setFulfillment('counter_pickup')}
-                  aria-describedby="fulfillment-pickup-sub"
-                />
-                <div>
-                  <div className="checkout-fulfillment__title">Abholung (To Go)</div>
-                  <div className="checkout-fulfillment__sub" id="fulfillment-pickup-sub">
-                    Du holst deine Bestellung an der Abholstation ab.
+            {lockedTable ? (
+              <div className="checkout-table-locked" data-testid="checkout-table-locked">
+                <h2 className="checkout-table-locked__title">An den Tisch {lockedTable.tableNumber}</h2>
+                <p className="checkout-table-locked__sub">
+                  Du hast den QR-Code an deinem Tisch gescannt. Wir bringen dir die Bestellung direkt an
+                  Tisch {lockedTable.tableNumber}.
+                </p>
+              </div>
+            ) : (
+              <>
+              <fieldset className="checkout-fieldset">
+              <legend>Wie möchtest du deine Bestellung erhalten?</legend>
+              <div className="checkout-fulfillment">
+                <label className={`checkout-fulfillment__opt${fulfillment === 'counter_pickup' ? ' is-selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value="counter_pickup"
+                    checked={fulfillment === 'counter_pickup'}
+                    onChange={() => setFulfillment('counter_pickup')}
+                    aria-describedby="fulfillment-pickup-sub"
+                  />
+                  <div>
+                    <div className="checkout-fulfillment__title">Abholung (To Go)</div>
+                    <div className="checkout-fulfillment__sub" id="fulfillment-pickup-sub">
+                      Du holst deine Bestellung an der Abholstation ab.
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label className={`checkout-fulfillment__opt${fulfillment === 'table_service' ? ' is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="fulfillment"
-                  value="table_service"
-                  checked={fulfillment === 'table_service'}
-                  onChange={() => setFulfillment('table_service')}
-                  aria-describedby="fulfillment-table-sub"
-                />
-                <div>
-                  <div className="checkout-fulfillment__title">An den Tisch</div>
-                  <div className="checkout-fulfillment__sub" id="fulfillment-table-sub">
-                    Wir bringen die Bestellung direkt an deinen Tisch.
-                  </div>
-                </div>
-              </label>
-            </div>
-            </fieldset>
-            {fulfillment === 'table_service' && (
-              <div className="field" style={{ marginTop: 14 }}>
-                <label htmlFor="checkout-table">
-                  <span>
-                    Tischnummer <span className="field__req" aria-hidden="true">*</span>
-                  </span>
                 </label>
-                <input
-                  id="checkout-table"
-                  ref={tableRef}
-                  value={tableNumber}
-                  onChange={(e) => setTableNumber(e.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  required
-                  maxLength={50}
-                  aria-invalid={showError('table') ? true : undefined}
-                  aria-describedby={showError('table') ? 'checkout-table-error' : 'checkout-table-hint'}
-                />
-                {showError('table') ? (
-                  <FieldError id="checkout-table-error">{fieldErrors.table}</FieldError>
-                ) : (
-                  <p className="field__hint" id="checkout-table-hint">
-                    Die Nummer steht auf dem Schild an deinem Tisch, z. B. 12.
-                  </p>
+                {tableServiceOn && (
+                <label className={`checkout-fulfillment__opt${fulfillment === 'table_service' ? ' is-selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value="table_service"
+                    checked={fulfillment === 'table_service'}
+                    onChange={() => setFulfillment('table_service')}
+                    aria-describedby="fulfillment-table-sub"
+                  />
+                  <div>
+                    <div className="checkout-fulfillment__title">An den Tisch</div>
+                    <div className="checkout-fulfillment__sub" id="fulfillment-table-sub">
+                      Wir bringen die Bestellung direkt an deinen Tisch.
+                    </div>
+                  </div>
+                </label>
                 )}
               </div>
+              </fieldset>
+              {fulfillment === 'table_service' && (
+                <div className="field" style={{ marginTop: 14 }}>
+                  <label htmlFor="checkout-table">
+                    <span>
+                      Tischnummer <span className="field__req" aria-hidden="true">*</span>
+                    </span>
+                  </label>
+                  <input
+                    id="checkout-table"
+                    ref={tableRef}
+                    value={tableNumber}
+                    onChange={(e) => setTableNumber(e.target.value)}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    required
+                    maxLength={50}
+                    aria-invalid={showError('table') ? true : undefined}
+                    aria-describedby={showError('table') ? 'checkout-table-error' : 'checkout-table-hint'}
+                  />
+                  {showError('table') ? (
+                    <FieldError id="checkout-table-error">{fieldErrors.table}</FieldError>
+                  ) : (
+                    <p className="field__hint" id="checkout-table-hint">
+                      Die Nummer steht auf dem Schild an deinem Tisch, z. B. 12.
+                    </p>
+                  )}
+                </div>
+              )}
+              </>
             )}
           </section>
 
@@ -523,7 +574,7 @@ export default function CheckoutPage() {
             }}
           >
             {fulfillment === 'table_service'
-              ? `An den Tisch${tableNumber.trim() ? ` ${tableNumber.trim()}` : ''}`
+              ? `An den Tisch${shownTableNumber ? ` ${shownTableNumber}` : ''}`
               : 'Abholung (To Go)'}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

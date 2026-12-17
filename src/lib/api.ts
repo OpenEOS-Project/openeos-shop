@@ -113,6 +113,11 @@ export interface ShopMeta {
    */
   onlineOrderingAvailable?: boolean;
   operatingMode?: OperatingMode;
+  /**
+   * „An den Tisch“ ist für die Veranstaltung eingeschaltet. Fehlt bei
+   * älteren APIs — dann gilt true.
+   */
+  tableService?: boolean;
 }
 
 /** Betriebsart der Organisation (Nur Bons / Bargeldlos / Alle Funktionen). */
@@ -225,6 +230,8 @@ export interface CheckoutBody {
   customerName: { firstName: string; lastName: string };
   fulfillmentType: 'counter_pickup' | 'table_service';
   tableNumber?: string;
+  /** Code des Tisch-QR-Codes — die API setzt dann den Tisch selbst. */
+  tableCode?: string;
   items: Array<{
     productId: string;
     quantity: number;
@@ -232,7 +239,19 @@ export interface CheckoutBody {
   }>;
 }
 
+/** Antwort von `GET /public/shop/table-codes/:code` (`data`). */
+export interface TableCodeInfo {
+  code: string;
+  eventId: string;
+  tableNumber: string;
+  tableService: boolean;
+}
+
 export const shopApi = {
+  /** Tisch-QR-Code auflösen (Veranstaltung + Tisch). */
+  resolveTableCode: (code: string) =>
+    get<{ data: TableCodeInfo }>(`/public/shop/table-codes/${encodeURIComponent(code)}`),
+
   getShop: (eventId: string) => get<{ data: ShopInfo }>(`/public/shop/${eventId}`),
 
   getCategories: (eventId: string) =>
