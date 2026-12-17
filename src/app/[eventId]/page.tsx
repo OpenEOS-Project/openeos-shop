@@ -28,7 +28,7 @@ import { ProductImage } from '@/components/product-image';
 import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
 import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
-import { shopTotals, roundingStepFor } from '@/lib/totals';
+import { shopTotals } from '@/lib/totals';
 import { useShopCurrency } from '@/lib/use-shop-currency';
 import type { CurrencyDefinition } from '@/lib/money/types';
 import { ShopHeader } from '@/components/shop-header';
@@ -241,11 +241,7 @@ export default function ShopEventPage() {
 
   const count = cartCount(items as CartItem[]);
   const itemsTotal = cartTotal(items as CartItem[]);
-  const { total, rounding } = shopTotals(
-    itemsTotal,
-    items.length > 0 ? serviceFee : 0,
-    roundingStepFor(currency),
-  );
+  const { total } = shopTotals(itemsTotal, items.length > 0 ? serviceFee : 0);
 
   const announce = (message: string) => {
     // Gleiche Meldung zweimal hintereinander soll erneut angesagt werden.
@@ -437,7 +433,7 @@ export default function ShopEventPage() {
                       />
                     ))}
                   </div>
-                  {(serviceFee > 0 || rounding !== 0) && (
+                  {serviceFee > 0 && (
                     <div className="shop-cart__fee-row">
                       <span>Zwischensumme</span>
                       <span className="mono">{formatPrice(itemsTotal, currency)}</span>
@@ -447,12 +443,6 @@ export default function ShopEventPage() {
                     <div className="shop-cart__fee-row">
                       <span>Servicegebühr</span>
                       <span className="mono">{formatPrice(serviceFee, currency)}</span>
-                    </div>
-                  )}
-                  {rounding !== 0 && (
-                    <div className="shop-cart__fee-row">
-                      <span>Rundung</span>
-                      <span className="mono">{formatPrice(rounding, currency)}</span>
                     </div>
                   )}
                   <div className="shop-cart__total">
@@ -521,7 +511,7 @@ export default function ShopEventPage() {
               />
             ))}
           </div>
-          {(serviceFee > 0 || rounding !== 0) && (
+          {serviceFee > 0 && (
             <div className="shop-cart__fee-row">
               <span>Zwischensumme</span>
               <span className="mono">{formatPrice(itemsTotal, currency)}</span>
@@ -531,12 +521,6 @@ export default function ShopEventPage() {
             <div className="shop-cart__fee-row">
               <span>Servicegebühr</span>
               <span className="mono">{formatPrice(serviceFee, currency)}</span>
-            </div>
-          )}
-          {rounding !== 0 && (
-            <div className="shop-cart__fee-row">
-              <span>Rundung</span>
-              <span className="mono">{formatPrice(rounding, currency)}</span>
             </div>
           )}
           <div className="shop-cart__total">

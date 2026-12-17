@@ -13,7 +13,7 @@ import { useCartStore, useCartHydration, cartTotal, lineUnitPrice, type CartItem
 import { PaymentMethods } from '@/components/payment-methods';
 import { TestModeBanner, TestPaymentMethod } from '@/components/test-mode';
 import { formatPrice } from '@/lib/format';
-import { shopTotals, roundingStepFor } from '@/lib/totals';
+import { shopTotals } from '@/lib/totals';
 import { useShopCurrency } from '@/lib/use-shop-currency';
 import {
   CheckoutPrivacyHint,
@@ -147,11 +147,7 @@ export default function CheckoutPage() {
   const currency = useShopCurrency(eventId);
   const serviceFee = shopQuery.data?.data.shop.serviceFee ?? 0;
   const itemsTotal = cartTotal(items as CartItem[]);
-  const { total, rounding } = shopTotals(
-    itemsTotal,
-    items.length > 0 ? serviceFee : 0,
-    roundingStepFor(currency),
-  );
+  const { total } = shopTotals(itemsTotal, items.length > 0 ? serviceFee : 0);
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const firstNameValid = firstName.trim().length >= 2;
@@ -563,7 +559,7 @@ export default function CheckoutPage() {
               </div>
             ))}
           </div>
-          {(serviceFee > 0 || rounding !== 0) && (
+          {serviceFee > 0 && (
             <div
               style={{
                 marginTop: 14,
@@ -584,12 +580,6 @@ export default function CheckoutPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Servicegebühr</span>
                   <span className="mono">{formatPrice(serviceFee, currency)}</span>
-                </div>
-              )}
-              {rounding !== 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Rundung</span>
-                  <span className="mono">{formatPrice(rounding, currency)}</span>
                 </div>
               )}
             </div>

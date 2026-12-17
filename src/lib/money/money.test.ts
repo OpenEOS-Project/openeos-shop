@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import vectors from './rounding-vectors.json';
 import { formatMoney } from './format-money';
 import { formatPrice } from '../format';
-import { roundToStep } from './rounding';
 import type { CurrencyDefinition } from './types';
-import { shopTotals, roundingStepFor } from '../totals';
+import { shopTotals } from '../totals';
 import { shopCurrencyOf } from '../use-shop-currency';
 import type { ShopInfo } from '../api';
 import { cartTotal, type CartItem } from '../../stores/cart-store';
@@ -28,12 +26,6 @@ const CHF: CurrencyDefinition = {
   roundingStep: 0.05,
   format: { decimalSeparator: '.', groupSeparator: "'", symbolFirst: true },
 };
-
-describe('roundToStep', () => {
-  it.each(vectors.roundToStep)('roundToStep(%s, %s) = %s', (amount, step, expected) => {
-    expect(roundToStep(amount, step)).toBe(expected);
-  });
-});
 
 describe('formatMoney', () => {
   it('formats EUR with symbol last', () => {
@@ -68,24 +60,19 @@ describe('formatPrice', () => {
 });
 
 describe('shopTotals', () => {
-  it('rounds CHF totals down and reports negative rounding', () => {
-    expect(shopTotals(12.32, 0, 0.05)).toEqual({ itemsTotal: 12.32, serviceFee: 0, rounding: -0.02, total: 12.3 });
+  // Owner decision: only cash is rounded to 0.05 in Switzerland; the shop
+  // pays online, so its totals are exact to the cent for every currency.
+  it('keeps CHF totals exact (no 5-Rappen rounding online)', () => {
+    expect(shopTotals(12.33, 0)).toEqual({ itemsTotal: 12.33, serviceFee: 0, total: 12.33 });
+    expect(shopTotals(9.98, 0.5)).toEqual({ itemsTotal: 9.98, serviceFee: 0.5, total: 10.48 });
+    expect(formatPrice(shopTotals(12.33, 0).total, CHF)).toBe('CHF\u00a012.33');
   });
-  it('rounds CHF totals up and reports positive rounding', () => {
-    expect(shopTotals(9.98, 0.5, 0.05)).toEqual({ itemsTotal: 9.98, serviceFee: 0.5, rounding: 0.02, total: 10.5 });
+  it('EUR totals are unchanged (items + service fee)', () => {
+    expect(shopTotals(12.33, 0.5).total).toBe(12.83);
+    expect(formatPrice(shopTotals(12.33, 0.5).total, EUR)).toBe('12,83\u00a0€');
   });
-  it('has zero rounding for EUR (never -0)', () => {
-    const t = shopTotals(12.33, 0.5, 0.01);
-    expect(t.total).toBe(12.83);
-    expect(Object.is(t.rounding, 0)).toBe(true);
-  });
-});
-
-describe('roundingStepFor', () => {
-  it('uses the descriptor step, or 0.01 for a plain code', () => {
-    expect(roundingStepFor(CHF)).toBe(0.05);
-    expect(roundingStepFor(EUR)).toBe(0.01);
-    expect(roundingStepFor('EUR')).toBe(0.01);
+  it('sums in cents without float noise', () => {
+    expect(shopTotals(0.1, 0.2).total).toBe(0.3);
   });
 });
 
@@ -100,15 +87,6 @@ describe('cart total with option modifiers', () => {
     };
     expect(cartTotal([item])).toBe(4.8);
     expect(formatPrice(cartTotal([item]), CHF)).toBe('CHF\u00a04.80');
-  });
-});
-
-describe('roundingStepFor sanitising', () => {
-  it('falls back to 0.01 for 0, NaN or missing steps', () => {
-    expect(roundingStepFor({ ...CHF, roundingStep: 0 })).toBe(0.01);
-    expect(roundingStepFor({ ...CHF, roundingStep: NaN })).toBe(0.01);
-    expect(roundingStepFor({ ...CHF, roundingStep: undefined } as unknown as CurrencyDefinition)).toBe(0.01);
-    expect(roundingStepFor(CHF)).toBe(0.05);
   });
 });
 
