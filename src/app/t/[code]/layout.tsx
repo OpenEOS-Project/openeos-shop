@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Tisch-QR-Code · OpenEOS Shop',
+  title: 'Tisch-QR-Code',
   robots: { index: false },
 };
 
