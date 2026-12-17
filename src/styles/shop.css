@@ -265,6 +265,20 @@ button {
     margin-top: 12px;
   }
 }
+/* Tisch aus dem QR-Code */
+.shop-banner--table {
+  background: color-mix(in oklab, var(--green-soft) 70%, var(--paper));
+  border-color: color-mix(in oklab, var(--green-ink) 30%, transparent);
+  color: var(--green-ink);
+  font-size: 14px;
+  align-items: center;
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .shop-banner--table {
+    margin-top: 12px;
+  }
+}
 .shop-banner--closed {
   background: var(--paper-2);
   padding: 24px;
@@ -1059,6 +1073,23 @@ button {
   margin-top: 4px;
   accent-color: var(--green-ink);
   flex-shrink: 0;
+}
+.checkout-table-locked {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--green-soft) 60%, var(--paper));
+  border: 1px solid color-mix(in oklab, var(--green-ink) 30%, transparent);
+}
+.checkout-table-locked__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--green-ink);
+}
+.checkout-table-locked__sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 .checkout-fulfillment__title {
   font-size: 14px;

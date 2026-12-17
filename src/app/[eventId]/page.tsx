@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
-import { ShoppingCart01, Clock, Trash01, X } from '@untitledui/icons';
+import { ShoppingCart01, Clock, Trash01, X, MarkerPin01 } from '@untitledui/icons';
 
 import {
   shopApi,
@@ -30,6 +30,7 @@ import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
 import { ShopHeader } from '@/components/shop-header';
 import { TestModeBanner } from '@/components/test-mode';
+import { useTableLock } from '@/stores/table-store';
 import { useDialogFocus } from '@/hooks/use-dialog-focus';
 
 const WINDOW_DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -132,6 +133,9 @@ export default function ShopEventPage() {
 
   // Betriebsart „Nur Bons“: keine Speisekarte, keine Preise, kein Warenkorb.
   const orderingAvailable = isOnlineOrderingAvailable(shopQuery.data?.data);
+  // Über einen Tisch-QR-Code gekommen: Bestellung geht an diesen Tisch.
+  const tableLock = useTableLock(eventId);
+  const tableServiceOn = shopQuery.data?.data.shop.tableService !== false;
 
   // Ein gespeicherter Warenkorb dieser Veranstaltung ist dann wertlos.
   // Erst nach der Hydration leeren, sonst stellt persist ihn wieder her;
@@ -317,6 +321,16 @@ export default function ShopEventPage() {
         </p>
         {/* Test mode banner */}
         {isTest && <TestModeBanner />}
+
+        {/* Tisch aus dem QR-Code */}
+        {tableLock && tableServiceOn && (
+          <div className="shop-banner shop-banner--table" role="note" data-testid="table-banner">
+            <MarkerPin01 aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }} />
+            <span>
+              <b>Du bestellst für Tisch {tableLock.tableNumber}.</b> Wir bringen dir alles an den Tisch.
+            </span>
+          </div>
+        )}
 
         {/* Vorverkauf: echte Bestellungen schon vor der Veranstaltung. */}
         {isPresale && shopMeta?.presale?.until && (
