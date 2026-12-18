@@ -112,6 +112,13 @@ export interface ShopMeta {
    * dann gilt true. Auswerten über `isOnlineOrderingAvailable`.
    */
   onlineOrderingAvailable?: boolean;
+  /**
+   * false, wenn der Verein online nicht bezahlen lassen kann (SumUp nicht
+   * eingeschaltet oder nicht eingerichtet): Speisekarte ja, Bestellen nein.
+   * Fehlt bei älteren APIs — dann gilt true. Auswerten über
+   * `isOnlinePaymentAvailable` (im Testmodus geht die Testzahlung).
+   */
+  onlinePaymentAvailable?: boolean;
   operatingMode?: OperatingMode;
   /**
    * „An den Tisch“ ist für die Veranstaltung eingeschaltet. Fehlt bei

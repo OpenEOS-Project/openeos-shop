@@ -15,3 +15,16 @@ export function isOnlineOrderingAvailable(info: ShopInfo | null | undefined): bo
   const mode = info.shop?.operatingMode ?? info.operatingMode;
   return mode !== 'orders_only';
 }
+
+/**
+ * Kann online bezahlt werden? Im Shop nur mit SumUp Online; ist SumUp beim
+ * Verein nicht eingerichtet, meldet die API `onlinePaymentAvailable: false`
+ * und der Shop zeigt „Online-Bestellung ist gerade nicht möglich“ statt
+ * an der Kasse zu scheitern. Im Testmodus wird mit der Testzahlung bezahlt
+ * — die braucht kein SumUp. Fehlt das Feld (ältere API): wie bisher.
+ */
+export function isOnlinePaymentAvailable(info: ShopInfo | null | undefined): boolean {
+  if (!info) return true;
+  if (info.shop?.testMode === true) return true;
+  return info.shop?.onlinePaymentAvailable !== false;
+}

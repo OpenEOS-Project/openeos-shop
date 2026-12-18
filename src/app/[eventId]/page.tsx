@@ -26,8 +26,12 @@ import { ProductOptionsSheet } from './components/product-options-sheet';
 import { LegalMissingNotice, ShopLegalFooter, isLegalInfoMissing } from '@/components/shop-legal';
 import { ProductImage } from '@/components/product-image';
 import { CategoryIcon } from '@/components/category-icon';
-import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
-import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
+import {
+  ONLINE_PAYMENT_UNAVAILABLE_HINT,
+  OnSiteOnlyNotice,
+  OnlinePaymentUnavailableNotice,
+} from '@/components/on-site-only-notice';
+import { isOnlineOrderingAvailable, isOnlinePaymentAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
 import { ShopHeader } from '@/components/shop-header';
 import { TestModeBanner } from '@/components/test-mode';
@@ -169,14 +173,18 @@ export default function ShopEventPage() {
   // Ohne Impressum und Datenschutzhinweis des Vereins keine Bestellung —
   // Speisekarte bleibt sichtbar, Warenkorb und Kasse nicht.
   const legalMissing = isLegalInfoMissing(legal);
-  const canOrder = isOpen && !legalMissing;
+  // Ohne SumUp beim Verein (und außerhalb des Testmodus) kann niemand
+  // bezahlen — Speisekarte ja, Warenkorb und Kasse nein.
+  const paymentUnavailable = !isOnlinePaymentAvailable(shopQuery.data?.data);
+  const orderBlocked = legalMissing || paymentUnavailable;
+  const canOrder = isOpen && !orderBlocked;
   const isPresale = shopMeta?.state === 'presale';
   const isLive =
     shopQuery.data?.data.event.status === 'active' &&
     !isTest &&
     !isPresale &&
     shopMeta?.isOpenNow === true &&
-    !legalMissing;
+    !orderBlocked;
   const serviceFee = shopMeta?.serviceFee ?? 0;
   const event = shopQuery.data?.data.event;
 
@@ -305,7 +313,7 @@ export default function ShopEventPage() {
             Testmodus meldet die API isOpenNow immer true — dort steht TEST. */}
         {isTest ? (
           <span className="mono" style={{ color: 'var(--mute-2)' }}>TEST</span>
-        ) : isPresale && !legalMissing ? (
+        ) : isPresale && !orderBlocked ? (
           <span className="mono shop-header__live">VORVERKAUF</span>
         ) : isLive ? (
           <span className="mono shop-header__live">LIVE</span>
@@ -348,6 +356,7 @@ export default function ShopEventPage() {
         <EventHero event={event} />
 
         {legalMissing && <LegalMissingNotice legal={legal} />}
+        {!legalMissing && paymentUnavailable && <OnlinePaymentUnavailableNotice />}
 
         {/* Closed-state */}
         {!isOpen && shopMeta && (
@@ -418,7 +427,7 @@ export default function ShopEventPage() {
                   <ShoppingCart01 aria-hidden="true" style={{ width: 18, height: 18, color: 'var(--green-ink)' }} />
                   Warenkorb
                 </h2>
-                {count > 0 && !legalMissing && (
+                {count > 0 && !orderBlocked && (
                   <span className="shop-cart__count">
                     {count}
                     <span className="sr-only"> Artikel</span>
@@ -428,6 +437,10 @@ export default function ShopEventPage() {
               {legalMissing ? (
                 <p className="shop-cart__hint">
                   Bestellen ist erst möglich, wenn der Veranstalter Impressum und Datenschutzhinweis hinterlegt hat.
+                </p>
+              ) : paymentUnavailable ? (
+                <p className="shop-cart__hint">
+                  {ONLINE_PAYMENT_UNAVAILABLE_HINT}
                 </p>
               ) : items.length === 0 ? (
                 <p className="shop-cart__empty">Dein Warenkorb ist leer</p>
@@ -472,7 +485,7 @@ export default function ShopEventPage() {
                   </button>
                 </>
               )}
-              {!isOpen && !legalMissing && (
+              {!isOpen && !orderBlocked && (
                 <p className="shop-cart__hint">Bestellungen sind außerhalb der Öffnungszeiten nicht möglich.</p>
               )}
             </div>
