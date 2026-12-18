@@ -20,8 +20,8 @@ import {
   ShopLegalFooter,
   isLegalInfoMissing,
 } from '@/components/shop-legal';
-import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
-import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
+import { OnSiteOnlyNotice, OnlinePaymentUnavailableNotice } from '@/components/on-site-only-notice';
+import { isOnlineOrderingAvailable, isOnlinePaymentAvailable } from '@/lib/operating-mode';
 import { useTableLock, useTableStore } from '@/stores/table-store';
 
 interface FriendlyError {
@@ -121,6 +121,8 @@ export default function CheckoutPage() {
   const [orderOnlyRejected, setOrderOnlyRejected] = useState(false);
   /** Die API hat mit LEGAL_INFO_MISSING abgelehnt — Angaben wurden gerade entfernt. */
   const [legalRejected, setLegalRejected] = useState(false);
+  /** Die API hat abgelehnt, weil SumUp gerade aus oder nicht eingerichtet ist. */
+  const [paymentRejected, setPaymentRejected] = useState(false);
 
   const shopQuery = useQuery({
     queryKey: ['shop', eventId],
@@ -134,6 +136,8 @@ export default function CheckoutPage() {
   const onSiteOnly = orderOnlyRejected || !isOnlineOrderingAvailable(shopQuery.data?.data);
   // Ohne Impressum und Datenschutzhinweis des Vereins: Hinweis statt Kasse.
   const legalMissing = legalRejected || isLegalInfoMissing(shopQuery.data?.data.legal);
+  // Ohne SumUp beim Verein (außer im Testmodus): Hinweis statt Formular.
+  const paymentUnavailable = paymentRejected || !isOnlinePaymentAvailable(shopQuery.data?.data);
 
   useEffect(() => {
     if (cartHydrated && items.length === 0 && !onSiteOnly) {
@@ -246,6 +250,15 @@ export default function CheckoutPage() {
         void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
         return;
       }
+      if (
+        err instanceof ShopApiError &&
+        (err.code === 'INTEGRATION_DISABLED' || err.code === 'SUMUP_NOT_CONFIGURED')
+      ) {
+        // SumUp wurde gerade ausgeschaltet: Hinweis statt Fehlermeldung.
+        setPaymentRejected(true);
+        void queryClient.invalidateQueries({ queryKey: ['shop', eventId] });
+        return;
+      }
       if (err instanceof ShopApiError && err.code === 'ORDER_ONLY_MODE') {
         setOrderOnlyRejected(true);
         // Die Shop-Seite soll den neuen Stand gleich zeigen.
@@ -269,7 +282,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (onSiteOnly || legalMissing) {
+  if (onSiteOnly || legalMissing || paymentUnavailable) {
     const organizationName =
       shopQuery.data?.data.event.organizationName ?? shopQuery.data?.data.legal?.organizationName;
     return (
@@ -283,8 +296,10 @@ export default function CheckoutPage() {
           <div style={{ marginTop: 16 }}>
             {onSiteOnly ? (
               <OnSiteOnlyNotice organizationName={organizationName} />
-            ) : (
+            ) : legalMissing ? (
               <LegalMissingNotice legal={shopQuery.data?.data.legal} />
+            ) : (
+              <OnlinePaymentUnavailableNotice />
             )}
           </div>
         </main>
