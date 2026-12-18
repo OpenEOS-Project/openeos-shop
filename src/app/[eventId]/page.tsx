@@ -25,6 +25,7 @@ import {
 import { ProductOptionsSheet } from './components/product-options-sheet';
 import { LegalMissingNotice, ShopLegalFooter, isLegalInfoMissing } from '@/components/shop-legal';
 import { ProductImage } from '@/components/product-image';
+import { CategoryIcon } from '@/components/category-icon';
 import { OnSiteOnlyNotice } from '@/components/on-site-only-notice';
 import { isOnlineOrderingAvailable } from '@/lib/operating-mode';
 import { formatPrice } from '@/lib/format';
@@ -373,7 +374,7 @@ export default function ShopEventPage() {
                           href={`#cat-${id}`}
                           className="shop-cat-jumps__chip"
                         >
-                          {group.category?.icon && <span aria-hidden="true">{group.category.icon}</span>}
+                          <CategoryIcon icon={group.category?.icon} size={16} />
                           {group.category?.name ?? 'Sonstiges'}
                         </a>
                       );
@@ -385,7 +386,7 @@ export default function ShopEventPage() {
                   return (
                     <section key={id} id={`cat-${id}`} className="shop-cat-section">
                       <h2 className="shop-cat-section__title">
-                        {group.category?.icon && <span aria-hidden="true">{group.category.icon}</span>}
+                        <CategoryIcon icon={group.category?.icon} size={22} />
                         {group.category?.name ?? 'Sonstiges'}
                       </h2>
                       {group.category?.description && (
