@@ -318,7 +318,10 @@ button {
 /* Layout: products left, cart right (md+) */
 .shop-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): sonst wächst die Spalte auf die Mindestbreite ihres
+     Inhalts (Kategorie-Chips in einer Zeile) und sprengt am Handy den
+     Viewport. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   padding-bottom: 120px;
 }
@@ -338,6 +341,9 @@ button {
   .shop-layout {
     grid-template-columns: minmax(0, 1fr) 420px;
   }
+}
+.shop-layout__products {
+  min-width: 0;
 }
 .shop-layout__cart {
   display: none;
@@ -411,30 +417,35 @@ button {
 .shop-cat-jumps__chip:active {
   transform: scale(0.97);
 }
+.shop-cat-jumps__chip .category-icon,
+.shop-cat-section__title .category-icon {
+  flex-shrink: 0;
+  color: var(--green-ink);
+}
 .products--in-section {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding-bottom: 0;
 }
 @media (min-width: 600px) {
   .products--in-section {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (min-width: 900px) {
   .products--in-section {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 1100px) {
   .products--in-section {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (min-width: 1400px) {
   .products--in-section {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
