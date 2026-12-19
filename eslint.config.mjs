@@ -17,7 +17,7 @@ const eslintConfig = [
   ...coreWebVitals,
   ...typescriptConfig,
   {
-    ignores: ['.next/**', 'node_modules/**', 'out/**', 'build/**', 'next-env.d.ts'],
+    ignores: ['.next/**', 'node_modules/**', 'out/**', 'build/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**'],
   },
   {
     /* Altlasten bleiben sichtbar, blockieren aber nicht — sonst waere die
