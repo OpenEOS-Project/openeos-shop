@@ -211,6 +211,8 @@ export interface ShopProduct {
   description: string | null;
   price: number;
   imageUrl: string | null;
+  /** Produktbild `pos-icon:<id>` (@openeos/pos-icons); ältere APIs liefern es nicht. */
+  icon?: string | null;
   categoryId: string | null;
   sortOrder: number;
   options: ProductOptions | null;

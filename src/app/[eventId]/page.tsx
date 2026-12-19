@@ -730,7 +730,7 @@ function ProductCard({ product, currency, disabled, onAdd }: ProductCardProps) {
     <div className={disabled ? 'card card--disabled' : 'card'}>
       {/* Bild ist Schmuck: der Name steht direkt darunter als Überschrift. */}
       <div className="card__image" aria-hidden="true">
-        <ProductImage imageUrl={product.imageUrl} productName={product.name} decorative />
+        <ProductImage product={product} decorative />
       </div>
       <div className="card__body">
         <h3 className="card__title">{product.name}</h3>
