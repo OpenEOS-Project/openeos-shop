@@ -3,6 +3,7 @@ import { Icon } from '@openeos/ui';
 
 import type { ShopLegal } from '@/lib/api';
 import type { PlatformLegalLinks } from '@/lib/platform-legal';
+import { hasCustomSource } from '@/lib/runtime-config';
 import { APP_VERSION } from '@/lib/version';
 import { SourceCodeLink } from '@/components/source-code-link';
 import { ReportContentLink } from '@/components/report-content-link';
@@ -178,7 +179,7 @@ export function CheckoutSubmitLegalNote({ legal, eventId }: { legal: ShopLegal |
 
 /**
  * „Bereitgestellt mit OpenEOS“ mit Impressum und Datenschutz der Plattform,
- * Version und Quellcode-Link (AGPL-3.0 § 13).
+ * Version und, bei einer geaenderten Fassung, Quellcode-Link (AGPL-3.0 § 13).
  */
 export function PlatformLegalLine({
   platform,
@@ -220,9 +221,13 @@ export function PlatformLegalLine({
       )}
       <span aria-hidden="true">·</span>
       <span className="mono">Shop v{APP_VERSION}</span>
-      {/* AGPL-3.0 § 13: Quellcode-Link */}
-      <span aria-hidden="true">·</span>
-      <SourceCodeLink />
+      {/* AGPL-3.0 § 13: nur bei einer geaenderten Fassung (SOURCE_URL). */}
+      {hasCustomSource() && (
+        <>
+          <span aria-hidden="true">·</span>
+          <SourceCodeLink />
+        </>
+      )}
     </p>
   );
 }
