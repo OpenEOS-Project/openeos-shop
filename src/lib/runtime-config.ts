@@ -61,3 +61,12 @@ export function getApiBase(): string {
 export function getSourceUrl(): string {
   return current.sourceUrl.replace(/\/$/, '');
 }
+
+/**
+ * Zeigt `SOURCE_URL` auf eine eigene, geaenderte Fassung? Nur dann steht der
+ * Quellcode-Link im Fuss des Shops (AGPL-3.0 § 13
+ * verpflichtet, wer eine geaenderte Fassung anbietet).
+ */
+export function hasCustomSource(): boolean {
+  return getSourceUrl() !== DEFAULT_SOURCE_URL;
+}
